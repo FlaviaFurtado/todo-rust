@@ -57,13 +57,38 @@ Em comparação, aplicativos desktop equivalentes baseados em **Electron** costu
 
 ---
 
-## Instalação e uso
+## Passo a passo de instalação
 
-### Pré-requisitos
-- [Rust e Cargo](https://rustup.rs/) instalados
-- Linux com servidor gráfico X11 e suporte OpenGL/Mesa (para o `todo-ui`)
+Guia completo para quem está instalando do zero no **Linux Mint, Ubuntu ou Debian**:
 
-### Clonar e instalar
+### Passo 1 — Instalar dependências básicas
+
+Abra o terminal e execute:
+
+```bash
+sudo apt update && sudo apt install -y curl git build-essential
+```
+
+- `curl`: baixa o instalador do Rust.
+- `git`: baixa o código deste repositório.
+- `build-essential`: fornece o linker C necessário para compilar programas em Rust.
+- *(A interface `todo-ui` usa X11 e OpenGL/Mesa, que já vêm instalados por padrão no Linux Mint e no Ubuntu.)*
+
+### Passo 2 — Instalar o Rust e o Cargo
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+1. Quando o instalador perguntar, aperte **Enter** para aceitar a opção padrão (`1`).
+2. **Feche e abra um novo terminal** (ou rode `source "$HOME/.cargo/env"` no terminal atual).
+3. Confirme que funcionou:
+
+```bash
+rustc --version && cargo --version
+```
+
+### Passo 3 — Baixar e instalar o `todo` e o `todo-ui`
 
 ```bash
 git clone https://github.com/FlaviaFurtado/todo-rust.git
@@ -71,9 +96,44 @@ cd todo-rust
 cargo install --path .
 ```
 
-Os binários `todo` e `todo-ui` serão instalados em `~/.cargo/bin/`.
+A primeira compilação baixa e compila as bibliotecas (leva cerca de 1 minuto) e instala automaticamente os dois comandos em `~/.cargo/bin/`:
+- `todo` (uso pelo terminal)
+- `todo-ui` (interface gráfica)
 
-### Comandos do CLI (`todo`)
+### Passo 4 (Opcional) — Criar atalho "To-Do" no menu de aplicativos
+
+Para abrir o app clicando no menu do Linux sem precisar usar o terminal, execute:
+
+```bash
+mkdir -p ~/.local/share/applications
+cat << EOF > ~/.local/share/applications/todo-ui.desktop
+[Desktop Entry]
+Type=Application
+Name=To-Do
+Comment=Lista de tarefas minimalista em Rust
+Exec=$HOME/.cargo/bin/todo-ui
+Terminal=false
+Categories=Utility;
+EOF
+```
+
+Depois disso, basta procurar por **To-Do** no menu de aplicativos.
+
+### Passo 5 — Como usar
+
+#### Interface gráfica (`todo-ui`)
+Procure por **To-Do** no menu (se criou o atalho) ou rode no terminal:
+
+```bash
+todo-ui
+```
+
+- Digite uma tarefa no campo **Nova tarefa...** e aperte **Enter** (ou clique em **`+`**).
+- Marque o checkbox para concluir e clique em **`×`** para remover.
+- Use os filtros **Todas**, **Pendentes** e **Concluídas** (ou **Limpar feitas**).
+- Clique em **Fixar no topo** para manter a janela acima de outras abas e programas.
+
+#### Terminal (`todo`)
 
 ```bash
 todo add "Estudar ownership em Rust"   # adiciona uma nova tarefa
@@ -86,13 +146,24 @@ todo clear                             # remove todas as tarefas concluídas
 todo --help                            # exibe a ajuda completa
 ```
 
-### Abrir a interface gráfica (`todo-ui`)
+### Como atualizar ou desinstalar
+
+**Atualizar para a versão mais recente:**
 
 ```bash
-todo-ui
+cd todo-rust
+git pull
+cargo install --path .
 ```
 
-Na janela, clique em **Fixar no topo** para mantê-la sobre outras abas e programas.
+**Desinstalar:**
+
+```bash
+cargo uninstall rust_project1
+rm -f ~/.local/share/applications/todo-ui.desktop
+```
+
+*(Suas tarefas salvas em `~/.local/share/todo/tarefas.json` não são apagadas ao desinstalar.)*
 
 ---
 
