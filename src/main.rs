@@ -61,7 +61,17 @@ fn main() -> Result<(), Box<dyn Error>> {
             } else {
                 for tarefa in visiveis {
                     let status = if tarefa.concluida { "x" } else { " " };
-                    println!("[{status}] {}: {}", tarefa.id, tarefa.titulo);
+                    match &tarefa.criada_em {
+                        Some(data) => {
+                            println!(
+                                "[{status}] {}: {} ({})",
+                                tarefa.id,
+                                tarefa.titulo,
+                                tarefas::formatar_data_local(data)
+                            )
+                        }
+                        None => println!("[{status}] {}: {}", tarefa.id, tarefa.titulo),
+                    }
                 }
             }
         }

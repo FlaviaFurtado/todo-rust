@@ -9,7 +9,7 @@ Gerenciador de tarefas leve, minimalista e local, escrito em **Rust**. Oferece d
 Ideal para manter suas pendências do dia a dia sempre à vista sem depender de nuvem, navegador ou aplicativos pesados:
 
 - **`todo` (CLI):** gerencie tarefas direto do terminal, de qualquer pasta — adicionar, listar, filtrar por status (`--pendentes` / `--concluidas`), concluir, remover e limpar tarefas feitas.
-- **`todo-ui` (Interface gráfica):** janela minimalista com fundo preto (`#000000`), letras brancas (`#FFFFFF`), cards arredondados para cada tarefa, filtros rápidos e botão **Fixar no topo** (*Always-on-Top* no X11) para manter a lista visível acima de outras abas e janelas.
+- **`todo-ui` (Interface gráfica):** janela minimalista com fundo preto (`#000000`), letras brancas (`#FFFFFF`), cards arredondados para cada tarefa (com data e hora de criação adaptadas à região do sistema operacional, salvas em ISO 8601), filtros rápidos e botão **Fixar no topo** (*Always-on-Top* no X11) para manter a lista visível acima de outras abas e janelas.
 - **Sincronização automática:** alterações feitas pelo `todo` no terminal aparecem na janela do `todo-ui` (checagem a cada 1 segundo), e vice-versa.
 
 ---
@@ -28,6 +28,8 @@ Ideal para manter suas pendências do dia a dia sempre à vista sem depender de 
 | [`eframe`](https://crates.io/crates/eframe) / [`egui`](https://crates.io/crates/egui) (`default_fonts`, `glow`, `x11`) | `0.31` | Interface gráfica nativa (`todo-ui`) e controle *Always-on-Top* |
 | [`serde`](https://crates.io/crates/serde) (`derive`) | `1.0` | Serialização e desserialização das estruturas de tarefas |
 | [`serde_json`](https://crates.io/crates/serde_json) | `1.0` | Persistência das tarefas em JSON |
+| [`chrono`](https://crates.io/crates/chrono) (`clock`, `std`) | `0.4` | Registro de data/hora de criação em ISO 8601 e formatação local |
+| [`sys-locale`](https://crates.io/crates/sys-locale) | `0.3` | Detecção leve da região do sistema operacional para exibir a data no formato local |
 | Biblioteca padrão (`std`) | — | Escrita atômica, backup automático, permissões Unix (`0700`/`0600`) e checagem de modificações |
 
 ---

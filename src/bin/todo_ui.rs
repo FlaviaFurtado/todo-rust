@@ -380,6 +380,19 @@ impl eframe::App for TodoApp {
                                         ui.vertical(|ui| {
                                             ui.set_width(largura_texto);
                                             ui.add(egui::Label::new(texto).wrap());
+                                            let legenda_data = match &tarefa.criada_em {
+                                                Some(data) => format!(
+                                                    "Criada em {}",
+                                                    tarefas::formatar_data_local(data)
+                                                ),
+                                                None => "Sem data registrada".to_string(),
+                                            };
+                                            ui.add_space(2.0);
+                                            ui.label(
+                                                RichText::new(legenda_data)
+                                                    .size(11.0)
+                                                    .color(Color32::from_rgb(130, 130, 130)),
+                                            );
                                         });
 
                                         ui.with_layout(

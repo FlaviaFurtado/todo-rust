@@ -1,9 +1,76 @@
+use chrono::{DateTime, Local, SecondsFormat};
 use serde::{Deserialize, Serialize};
 use std::env;
 use std::error::Error;
 use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FormatoData {
+    DiaMesAno24h,
+    MesDiaAno12h,
+    AnoMesDia24h,
+}
+
+pub fn formato_para_locale(locale: &str) -> FormatoData {
+    let limpo = locale
+        .split(['.', '@'])
+        .next()
+        .unwrap_or("")
+        .trim()
+        .replace('_', "-")
+        .to_ascii_lowercase();
+    let mut partes = limpo.split('-');
+    let idioma = partes.next().unwrap_or("");
+    let regiao = partes.next().unwrap_or("");
+
+    if idioma == "en" && matches!(regiao, "us" | "ph" | "bz" | "fm" | "mh" | "mp" | "pw") {
+        return FormatoData::MesDiaAno12h;
+    }
+    if matches!(
+        idioma,
+        "ja" | "zh" | "ko" | "hu" | "lt" | "eu" | "mn" | "sv"
+    ) || matches!(
+        regiao,
+        "ca" | "cn" | "jp" | "kr" | "tw" | "hk" | "se" | "hu" | "lt"
+    ) {
+        return FormatoData::AnoMesDia24h;
+    }
+    FormatoData::DiaMesAno24h
+}
+
+pub fn formato_data_sistema() -> FormatoData {
+    static FORMATO: OnceLock<FormatoData> = OnceLock::new();
+    *FORMATO.get_or_init(|| {
+        let locale = env::var("LC_TIME")
+            .ok()
+            .filter(|v| !v.is_empty() && v != "C" && v != "POSIX")
+            .or_else(sys_locale::get_locale)
+            .unwrap_or_default();
+        formato_para_locale(&locale)
+    })
+}
+
+pub fn formatar_data_com(valor: &str, formato: FormatoData) -> String {
+    match DateTime::parse_from_rfc3339(valor) {
+        Ok(dt) => {
+            let local = dt.with_timezone(&Local);
+            let padrao = match formato {
+                FormatoData::DiaMesAno24h => "%d/%m/%Y %H:%M",
+                FormatoData::MesDiaAno12h => "%m/%d/%Y %I:%M %p",
+                FormatoData::AnoMesDia24h => "%Y-%m-%d %H:%M",
+            };
+            local.format(padrao).to_string()
+        }
+        Err(_) => valor.to_string(),
+    }
+}
+
+pub fn formatar_data_local(valor: &str) -> String {
+    formatar_data_com(valor, formato_data_sistema())
+}
 
 pub fn caminho_backup(caminho: &Path) -> PathBuf {
     let mut os = caminho.as_os_str().to_os_string();
@@ -84,6 +151,8 @@ pub struct Tarefa {
     pub id: usize,
     pub titulo: String,
     pub concluida: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub criada_em: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -163,6 +232,7 @@ impl ListaTarefas {
             id: proximo_id,
             titulo,
             concluida: false,
+            criada_em: Some(Local::now().to_rfc3339_opts(SecondsFormat::Secs, false)),
         });
         proximo_id
     }
@@ -369,6 +439,62 @@ mod tests {
         fs::write(&arquivo, "{json corrompido").unwrap();
 
         assert!(ListaTarefas::carregar(&arquivo).is_err());
+
+        let _ = fs::remove_dir_all(&pasta);
+    }
+
+    #[test]
+    fn nova_tarefa_registra_data_de_criacao() {
+        let mut lista = ListaTarefas::new();
+        lista.adicionar("Com data".into());
+
+        let data = lista.itens()[0]
+            .criada_em
+            .as_deref()
+            .expect("deve registrar data de criação");
+        assert!(DateTime::parse_from_rfc3339(data).is_ok());
+    }
+
+    #[test]
+    fn formata_data_conforme_regiao() {
+        assert_eq!(
+            formato_para_locale("pt_BR.UTF-8"),
+            FormatoData::DiaMesAno24h
+        );
+        assert_eq!(formato_para_locale("en-US"), FormatoData::MesDiaAno12h);
+        assert_eq!(formato_para_locale("ja-JP"), FormatoData::AnoMesDia24h);
+
+        let eua = formatar_data_com("2026-12-26T12:45:00-03:00", FormatoData::MesDiaAno12h);
+        assert!(eua.contains('/'));
+        assert!(eua.contains("AM") || eua.contains("PM"));
+
+        let iso = formatar_data_com("2026-12-26T12:45:00-03:00", FormatoData::AnoMesDia24h);
+        assert!(iso.contains('-'));
+        assert!(iso.contains(':'));
+
+        assert_eq!(
+            formatar_data_com("26/12/2026 12:45", FormatoData::DiaMesAno24h),
+            "26/12/2026 12:45"
+        );
+    }
+
+    #[test]
+    fn carrega_json_antigo_sem_campo_criada_em() {
+        let pasta = env::temp_dir().join("rust_project1_test_json_antigo");
+        let arquivo = pasta.join("tarefas.json");
+        let _ = fs::remove_dir_all(&pasta);
+        fs::create_dir_all(&pasta).unwrap();
+
+        fs::write(
+            &arquivo,
+            r#"[{"id":1,"titulo":"Antiga","concluida":false}]"#,
+        )
+        .unwrap();
+
+        let carregada = ListaTarefas::carregar(&arquivo).unwrap();
+        assert_eq!(carregada.itens().len(), 1);
+        assert_eq!(carregada.itens()[0].titulo, "Antiga");
+        assert!(carregada.itens()[0].criada_em.is_none());
 
         let _ = fs::remove_dir_all(&pasta);
     }
