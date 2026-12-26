@@ -2,6 +2,10 @@
 
 Gerenciador de tarefas leve, minimalista e local, escrito em **Rust**. Oferece duas formas de uso — **terminal (`todo`)** e **interface gráfica (`todo-ui`)** — sincronizadas automaticamente através do mesmo arquivo JSON (`~/.local/share/todo/tarefas.json`).
 
+<p align="center">
+  <img src="assets/todo-ui-preview.png" alt="Interface minimalista do TO-DO em Rust" width="380" />
+</p>
+
 ---
 
 ## Utilidade
