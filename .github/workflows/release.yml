@@ -1,0 +1,122 @@
+name: Release Binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da release (ex: v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Build Linux (x86_64)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run tests
+        run: cargo test --locked
+      - name: Build release binaries
+        run: cargo build --release --locked
+      - name: Package .tar.gz and .deb
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          mkdir -p dist
+
+          mkdir -p stage/todo-rust-linux-x86_64
+          cp target/release/todo target/release/todo-ui README.md stage/todo-rust-linux-x86_64/
+          tar -czf "dist/todo-rust-linux-x86_64.tar.gz" -C stage todo-rust-linux-x86_64
+
+          PKG="deb_pkg"
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/usr/share/applications"
+          install -m 0755 target/release/todo "$PKG/usr/bin/todo"
+          install -m 0755 target/release/todo-ui "$PKG/usr/bin/todo-ui"
+          printf '%s\n' \
+            '[Desktop Entry]' \
+            'Type=Application' \
+            'Name=To-Do' \
+            'Comment=Lista de tarefas minimalista em Rust' \
+            'Exec=/usr/bin/todo-ui' \
+            'Terminal=false' \
+            'Categories=Utility;' \
+            > "$PKG/usr/share/applications/todo-ui.desktop"
+          chmod 0644 "$PKG/usr/share/applications/todo-ui.desktop"
+          printf '%s\n' \
+            'Package: todo-rust' \
+            "Version: ${VERSION}" \
+            'Section: utils' \
+            'Priority: optional' \
+            'Architecture: amd64' \
+            'Depends: libgl1, libx11-6, libxkbcommon0' \
+            'Maintainer: Flavia Furtado <102922885+FlaviaFurtado@users.noreply.github.com>' \
+            'Description: Gerenciador de tarefas leve e minimalista em Rust' \
+            ' Inclui o comando de terminal todo e a interface grafica todo-ui' \
+            ' com fundo preto, letras brancas, cards e botao Fixar no topo.' \
+            > "$PKG/DEBIAN/control"
+          chmod 0755 "$PKG/DEBIAN"
+          chmod 0644 "$PKG/DEBIAN/control"
+          dpkg-deb --build "$PKG" "dist/todo-rust_${VERSION}_amd64.deb"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-binaries
+          path: dist/*
+
+  build-windows:
+    name: Build Windows (x86_64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run tests
+        run: cargo test --locked
+      - name: Build release binaries
+        run: cargo build --release --locked
+      - name: Package .exe and .zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/todo-ui.exe dist/todo-ui-windows-x86_64.exe
+          New-Item -ItemType Directory -Force -Path stage/todo-rust-windows-x86_64 | Out-Null
+          Copy-Item target/release/todo.exe, target/release/todo-ui.exe, README.md stage/todo-rust-windows-x86_64/
+          Compress-Archive -Path stage/todo-rust-windows-x86_64 -DestinationPath dist/todo-rust-windows-x86_64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-binaries
+          path: dist/*
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          printf '%s\n' \
+            '## Download rápido (sem precisar instalar Rust)' \
+            '' \
+            '- **Windows (recomendado para interface):** baixe `todo-ui-windows-x86_64.exe` e dê dois cliques. (Ou baixe `todo-rust-windows-x86_64.zip` se também quiser o comando `todo` no terminal.)' \
+            '- **Linux Mint / Ubuntu / Debian:** baixe o arquivo `.deb`, dê dois cliques e clique em **Instalar** (instala o app **To-Do** no menu e o comando `todo` no terminal).' \
+            '- **Outras distros Linux:** baixe `todo-rust-linux-x86_64.tar.gz`, extraia e execute `./todo-ui` ou `./todo`.' \
+            > release_notes.md
+          gh release create "$TAG" dist/* \
+            --repo "${{ github.repository }}" \
+            --title "To-Do Rust $TAG" \
+            --notes-file release_notes.md

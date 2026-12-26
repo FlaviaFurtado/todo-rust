@@ -61,6 +61,11 @@ fn escrever_atomico(destino: &Path, dados: &[u8]) -> Result<(), Box<dyn Error>> 
 }
 
 pub fn caminho_padrao() -> PathBuf {
+    #[cfg(windows)]
+    if let Some(appdata) = env::var_os("APPDATA").filter(|v| !v.is_empty()) {
+        return PathBuf::from(appdata).join("todo").join("tarefas.json");
+    }
+
     if let Some(xdg) = env::var_os("XDG_DATA_HOME").filter(|v| !v.is_empty()) {
         return PathBuf::from(xdg).join("todo").join("tarefas.json");
     }

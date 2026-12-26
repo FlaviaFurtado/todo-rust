@@ -57,7 +57,23 @@ Em comparação, aplicativos desktop equivalentes baseados em **Electron** costu
 
 ---
 
-## Passo a passo de instalação
+## Baixar pronto (sem precisar programar)
+
+Acesse a **[página de Releases](https://github.com/FlaviaFurtado/todo-rust/releases/latest)** e baixe o arquivo para o seu sistema:
+
+- **Windows:**
+  - Baixe **`todo-ui-windows-x86_64.exe`** e dê **dois cliques** para abrir a interface diretamente. *(Como é um aplicativo independente sem certificado pago, o Windows SmartScreen pode exibir um aviso — clique em **Mais informações → Executar assim mesmo**.)*
+  - Se também quiser o comando `todo` no terminal, baixe **`todo-rust-windows-x86_64.zip`**.
+- **Linux Mint / Ubuntu / Debian:**
+  - Baixe o arquivo **`.deb`**, dê **dois cliques** e clique em **Instalar**. Ele já adiciona o app **To-Do** ao menu de aplicativos e o comando `todo` ao terminal.
+- **Outras distribuições Linux:**
+  - Baixe **`todo-rust-linux-x86_64.tar.gz`**, extraia e execute `./todo-ui` ou `./todo`.
+
+Suas tarefas são salvas automaticamente em `~/.local/share/todo/tarefas.json` (Linux) ou `%APPDATA%\todo\tarefas.json` (Windows).
+
+---
+
+## Compilar a partir do código-fonte (passo a passo)
 
 Guia completo para quem está instalando do zero no **Linux Mint, Ubuntu ou Debian**:
 
@@ -190,4 +206,4 @@ src/
 
 ## Dados locais
 
-Suas tarefas ficam salvas em `$XDG_DATA_HOME/todo/tarefas.json` (ou `~/.local/share/todo/tarefas.json`). Arquivos de tarefas pessoais (`tarefas.json`, `tarefas.json.bak` e `*.tmp.*`) são ignorados pelo `.gitignore` para nunca irem acidentalmente para o repositório.
+Suas tarefas ficam salvas em `$XDG_DATA_HOME/todo/tarefas.json` (ou `~/.local/share/todo/tarefas.json` no Linux) e em `%APPDATA%\todo\tarefas.json` (no Windows). Arquivos de tarefas pessoais (`tarefas.json`, `tarefas.json.bak` e `*.tmp.*`) são ignorados pelo `.gitignore` para nunca irem acidentalmente para o repositório.
